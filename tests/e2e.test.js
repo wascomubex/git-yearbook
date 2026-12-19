@@ -66,6 +66,48 @@ test('CLI renders a real repo', { skip: !hasGit && 'git not installed' }, () => 
   }
 });
 
+test('--repos combines every repo in a folder, counts clones once, and compares years', { skip: !hasGit && 'git not installed' }, () => {
+  const root = mkdtempSync(join(tmpdir(), 'git-yearbook-root-'));
+  try {
+    const a = makeRepo(); // 3 commits in 2026, 1 in 2025
+    const b = makeRepo();
+    execFileSync('git', ['clone', '-q', a, join(root, 'app-clone')], { stdio: 'pipe' });
+    execFileSync('git', ['clone', '-q', a, join(root, 'app')], { stdio: 'pipe' });
+    execFileSync('git', ['clone', '-q', b, join(root, 'nested', 'lib')], { stdio: 'pipe' });
+    // Make lib's history different so its commits aren't de-duplicated against app's.
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-m', 'lib only', '--author', 'Test User <12345+test@users.noreply.github.com>'], {
+      cwd: join(root, 'nested', 'lib'), stdio: 'pipe',
+      env: { ...process.env, GIT_AUTHOR_DATE: '2026-03-01T12:00:00+00:00', GIT_COMMITTER_DATE: '2026-03-01T12:00:00+00:00', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@x' },
+    });
+    for (const dir of ['app-clone', 'app', join('nested', 'lib')]) {
+      execFileSync('git', ['config', 'user.email', '12345+test@users.noreply.github.com'], { cwd: join(root, dir), stdio: 'pipe' });
+    }
+
+    // a and b are built from the same script with the same dates, so they share hashes:
+    // only app's 4 commits plus lib's own extra one are unique.
+    const json = JSON.parse(runCli([root, '--repos', '--me', '--json']).stdout);
+    assert.equal(json.repo, '3 projects');
+    assert.equal(json.totalCommits, 5);
+
+    const y = JSON.parse(runCli([root, '--repos', '--year', '2026', '--json']).stdout);
+    assert.equal(y.totalCommits, 4);
+    assert.equal(y.compare.year, 2025);
+    assert.equal(y.compare.commitsChange, 300);
+
+    const plain = runCli([root]);
+    assert.equal(plain.status, 1);
+    assert.match(plain.stderr, /3 repos inside it.*--repos/);
+
+    const card = runCli([root, '--repos', '--year', '2026', '--card', '--theme', 'ocean', '--out', join(root, 'card.svg')]);
+    assert.equal(card.status, 0, card.stderr);
+    const svg = readFileSync(join(root, 'card.svg'), 'utf8');
+    assert.match(svg, /#0b4a7d/);
+    assert.match(svg, /▲ 300% more commits than 2025/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CLI explains a non-repo folder', { skip: !hasGit && 'git not installed' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'not-a-repo-'));
   try {

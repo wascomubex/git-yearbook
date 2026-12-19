@@ -74,6 +74,54 @@ export function longestStreak(days) {
   return best;
 }
 
+const FIX_RE = /\b(fix(e[sd])?|bug(fix)?|hotfix|patch(ed)?)\b/i;
+
+/**
+ * Light-hearted awards for repos with several contributors. Each award goes to the
+ * person who leads it, and only when they clear a small bar so nobody wins "Night Owl"
+ * with a single late commit.
+ */
+export function teamAwards(authors) {
+  if (authors.length < 2) return [];
+  const awards = [];
+  const winners = new Set();
+  const s = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+  // Each person wins at most one award, so the whole team gets a mention. An award goes to the
+  // highest-ranked person who hasn't won yet and still clears the bar; otherwise it's skipped.
+  const add = (emoji, title, value, min, text) => {
+    const ranked = [...authors].sort((a, b) => value(b) - value(a));
+    const winner = ranked.find((a) => !winners.has(a) && value(a) >= min);
+    if (!winner) return;
+    winners.add(winner);
+    awards.push({ emoji, title, name: winner.name, detail: text(value(winner)) });
+  };
+
+  add('🏆', 'MVP', (a) => a.commits, 1, (v) => s(v, 'commit'));
+  add('🦉', 'Night Owl', (a) => a.night, 3, (v) => `${s(v, 'commit')} after 10pm`);
+  add('🐦', 'Early Bird', (a) => a.early, 3, (v) => `${s(v, 'commit')} before 9am`);
+  add('⚔️', 'Weekend Hero', (a) => a.weekend, 3, (v) => `${s(v, 'commit')} on weekends`);
+  add('🐛', 'Bug Squasher', (a) => a.fixes, 3, (v) => s(v, 'fix', 'fixes'));
+  add('🧹', 'The Cleaner', (a) => a.deleted, 200, (v) => `${s(v, 'line')} deleted`);
+  add('💥', 'Big Bang', (a) => a.biggest, 300, (v) => `${s(v, 'line')} in one commit`);
+  add('📅', 'Most Consistent', (a) => a.days.size, 5, (v) => s(v, 'active day'));
+  return awards;
+}
+
+/** Year-over-year change, as whole percentages. Null when there's nothing to compare with. */
+export function compareYears(current, previous, previousYear) {
+  if (!previous || !previous.totalCommits) return null;
+  const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null);
+  return {
+    year: previousYear,
+    commits: previous.totalCommits,
+    commitsChange: pct(current.totalCommits, previous.totalCommits),
+    linesChange: pct(current.linesAdded, previous.linesAdded),
+    activeDaysChange: pct(current.activeDays, previous.activeDays),
+    streakChange: current.streak.length - previous.streak.length,
+  };
+}
+
 /** Longest stretch of days with no commits between two active days. */
 export function longestGap(days) {
   const nums = [...new Set(days.map(dayNumber))].sort((a, b) => a - b);
@@ -134,6 +182,7 @@ export function computeStats(commits, { top = 5 } = {}) {
   const languages = new Map();
   const days = new Map();
   const words = new Map();
+  const projects = new Map();
 
   let linesAdded = 0;
   let linesDeleted = 0;
@@ -157,8 +206,24 @@ export function computeStats(commits, { top = 5 } = {}) {
     if (!last || day > last) last = day;
 
     let a = authors.get(c.email || c.name);
-    if (!a) authors.set(c.email || c.name, (a = { name: c.name, email: c.email, commits: 0, added: 0, deleted: 0 }));
+    if (!a) {
+      authors.set(c.email || c.name, (a = {
+        name: c.name, email: c.email, commits: 0, added: 0, deleted: 0,
+        night: 0, early: 0, weekend: 0, fixes: 0, biggest: 0, days: new Set(),
+      }));
+    }
     a.commits++;
+    a.days.add(day);
+    if (hour >= 22 || hour < 4) a.night++;
+    if (hour >= 5 && hour < 9) a.early++;
+    if (weekday === 0 || weekday === 6) a.weekend++;
+    if (FIX_RE.test(c.subject || '')) a.fixes++;
+
+    if (c.repo) {
+      let p = projects.get(c.repo);
+      if (!p) projects.set(c.repo, (p = { name: c.repo, commits: 0, lines: 0 }));
+      p.commits++;
+    }
 
     let commitLines = 0;
     for (const f of c.files) {
@@ -182,6 +247,8 @@ export function computeStats(commits, { top = 5 } = {}) {
       }
     }
 
+    if (commitLines > a.biggest) a.biggest = commitLines;
+    if (c.repo) projects.get(c.repo).lines += commitLines;
     const subject = c.subject || '';
     if (commitLines > 0 && (!biggestCommit || commitLines > biggestCommit.lines)) {
       biggestCommit = { hash: c.hash.slice(0, 7), subject, lines: commitLines, day };
@@ -189,7 +256,7 @@ export function computeStats(commits, { top = 5 } = {}) {
     const trimmed = subject.trim();
     if (trimmed && (!shortestMessage || trimmed.length < shortestMessage.length)) shortestMessage = trimmed;
     subjectChars += subject.length;
-    if (/\b(fix(e[sd])?|bug(fix)?|hotfix|patch(ed)?)\b/i.test(subject)) fixes++;
+    if (FIX_RE.test(subject)) fixes++;
     for (const w of subject.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []) {
       if (STOPWORDS.has(w)) continue;
       words.set(w, (words.get(w) || 0) + 1);
@@ -221,7 +288,10 @@ export function computeStats(commits, { top = 5 } = {}) {
     byWeekday,
     streak,
     busiestDay: busiestDay ? { day: busiestDay[0], commits: busiestDay[1] } : null,
-    topAuthors: topN(authors, top, 'commits'),
+    topAuthors: topN(authors, top, 'commits').map(({ name, email, commits, added, deleted }) => ({ name, email, commits, added, deleted })),
+    projects: projects.size,
+    topProjects: topN(projects, top, 'commits'),
+    awards: teamAwards([...authors.values()]),
     topFiles: topN(files, top, 'commits'),
     topLanguages: topN(languages, top, 'lines').map((l) => ({ ...l, share: langTotal ? l.lines / langTotal : 0 })),
     messages: {

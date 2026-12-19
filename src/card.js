@@ -8,6 +8,16 @@ const H = 1350;
 const SANS = "Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const EMOJI = "'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif";
 
+/** Background gradients for --theme. White text has to stay readable on every stop. */
+export const THEMES = {
+  wrapped: ['#1a0536', '#4c1d95', '#db2777'],
+  sunset: ['#3b0a1e', '#b91c1c', '#ea580c'],
+  ocean: ['#031b34', '#0b4a7d', '#0891b2'],
+  forest: ['#03210f', '#14532d', '#4d7c0f'],
+  midnight: ['#020617', '#1e293b', '#334155'],
+  neon: ['#0b0221', '#3b0764', '#0e7490'],
+};
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
@@ -53,8 +63,18 @@ function miniHeatmap(calendar, endDay, x, y) {
 }
 
 /** The card as a standalone SVG document. */
-export function renderCardSvg(stats, { repo = 'repo', label = 'all time' } = {}) {
+/** "▲ 42% more commits than 2025", or null when there's no previous year to compare with. */
+export function compareLine(compare) {
+  if (!compare || compare.commitsChange === null) return null;
+  const ch = compare.commitsChange;
+  if (ch === 0) return `Same number of commits as ${compare.year}`;
+  return `${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)}% ${ch > 0 ? 'more' : 'fewer'} commits than ${compare.year}`;
+}
+
+export function renderCardSvg(stats, { repo = 'repo', label = 'all time', theme = 'wrapped' } = {}) {
   if (!stats.totalCommits) throw new Error('No commits to put on a card.');
+  const [bg0, bg1, bg2] = THEMES[theme] || THEMES.wrapped;
+  const vs = compareLine(stats.compare);
   const p = stats.personality[0];
   const langs = stats.topLanguages.slice(0, 3);
   const langBars = langs.map((l, i) => {
@@ -70,19 +90,20 @@ export function renderCardSvg(stats, { repo = 'repo', label = 'all time' } = {})
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1a0536"/>
-      <stop offset="0.55" stop-color="#4c1d95"/>
-      <stop offset="1" stop-color="#db2777"/>
+    <linearGradient id="yb-bg-${esc(theme)}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${bg0}"/>
+      <stop offset="0.55" stop-color="${bg1}"/>
+      <stop offset="1" stop-color="${bg2}"/>
     </linearGradient>
   </defs>
-  <rect width="${W}" height="${H}" fill="url(#bg)"/>
+  <rect width="${W}" height="${H}" fill="url(#yb-bg-${esc(theme)})"/>
   <circle cx="960" cy="120" r="260" fill="#ffffff" fill-opacity="0.05"/>
   <circle cx="90" cy="1250" r="200" fill="#ffffff" fill-opacity="0.04"/>
 
   <text x="80" y="118" font-family="${SANS}" font-size="28" font-weight="700" letter-spacing="6" fill="#ffffff" fill-opacity="0.8">GIT YEARBOOK</text>
   <text x="1000" y="118" text-anchor="end" font-family="${SANS}" font-size="28" font-weight="700" fill="#ffffff" fill-opacity="0.8">${esc(label)}</text>
   <text x="80" y="196" font-family="${SANS}" font-size="56" font-weight="800" fill="#ffffff">${esc(clip(repo, 26))}</text>
+  ${vs ? `<text x="80" y="242" font-family="${SANS}" font-size="28" font-weight="700" fill="#ffffff" fill-opacity="0.9">${esc(vs)}</text>` : ''}
 
   <text x="80" y="290" font-family="${SANS}" font-size="30" fill="#ffffff" fill-opacity="0.75">My coding personality</text>
   <text x="80" y="420" font-family="${EMOJI}" font-size="120">${esc(p.emoji)}</text>

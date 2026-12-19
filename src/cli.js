@@ -3,11 +3,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readGitLog, repoName, WrappedError } from './git.js';
+import { findRepos, readGitLog, repoName, WrappedError } from './git.js';
 import { parseLog } from './parse.js';
-import { computeStats, filterByYear } from './stats.js';
+import { compareYears, computeStats, filterByYear } from './stats.js';
 import { renderMarkdown, renderTerminal } from './render.js';
-import { renderCardHtml, renderCardSvg } from './card.js';
+import { renderCardHtml, renderCardSvg, THEMES } from './card.js';
 import { renderBadge } from './badge.js';
 
 const HELP = `
@@ -24,8 +24,10 @@ const HELP = `
     -a, --author <who>     Only commits by a name or email (substring/regex)
         --me               Only your commits (uses git config user.email)
         --all              Include all branches, not just the current one
+    -r, --repos            Combine every git repo inside [path] into one yearbook
     -n, --top <N>          How many authors/files/languages to list (default 5)
         --card             Make a shareable image card and open it in your browser
+    -t, --theme <name>     Card colours: ${Object.keys(THEMES).join(', ')}
         --badge            Make an SVG badge for your GitHub profile README
     -o, --out <file>       Where to save the card or badge
         --no-open          Save the card without opening the browser
@@ -41,6 +43,7 @@ const HELP = `
     npx git-yearbook ~/code/app --since "6 months ago"
     npx git-yearbook --markdown > YEARBOOK.md
     npx git-yearbook --year 2026 --me --card   # an image to post
+    npx git-yearbook ~/code --repos --year 2026 --me --card   # every project you have
     npx git-yearbook --me --badge              # a badge for your profile
 `;
 
@@ -65,7 +68,9 @@ export function parseCliArgs(argv) {
       top: { type: 'string', short: 'n' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
+      repos: { type: 'boolean', short: 'r' },
       card: { type: 'boolean' },
+      theme: { type: 'string', short: 't' },
       badge: { type: 'boolean' },
       out: { type: 'string', short: 'o' },
       help: { type: 'boolean', short: 'h' },
@@ -88,6 +93,10 @@ export function parseCliArgs(argv) {
   if (positionals.length > 1) throw new WrappedError(`Expected at most one path, got: ${positionals.join(' ')}`);
   if (values.card && values.badge) throw new WrappedError('Use --card or --badge, not both at once.');
   if (values.out && !values.card && !values.badge) throw new WrappedError('--out only works with --card or --badge.');
+  if (values.theme !== undefined) {
+    if (!values.card) throw new WrappedError('--theme only works with --card.');
+    if (!THEMES[values.theme]) throw new WrappedError(`Unknown --theme "${values.theme}". Pick one of: ${Object.keys(THEMES).join(', ')}`);
+  }
 
   return { ...values, year, top, noColor, noOpen, path: resolve(positionals[0] || '.') };
 }
@@ -126,25 +135,57 @@ export async function run(argv = process.argv.slice(2), { stdout = process.stdou
   if (opts.help) return void stdout.write(HELP);
   if (opts.version) return void stdout.write(version() + '\n');
 
-  let author = opts.author;
-  let authorIsLiteral = false;
-  if (opts.me) {
-    // git matches --author against "Name <email>", so the brackets pin it to the whole address.
-    author = `<${await userEmail(opts.path)}>`;
-    authorIsLiteral = true;
-  }
-
   // For --year we filter by the author's local date ourselves instead of passing
   // --since/--until to git: git stops walking history at the first commit older than
   // --since, so a rebased or cherry-picked commit with an old date hides everything behind it.
   const since = opts.year ? undefined : opts.since;
   const until = opts.year ? undefined : opts.until;
 
-  let commits = parseLog(readGitLog({ cwd: opts.path, since, until, author, authorIsLiteral, all: opts.all }));
-  if (opts.year) commits = filterByYear(commits, opts.year);
+  const readRepo = async (cwd) => {
+    let author = opts.author;
+    let authorIsLiteral = false;
+    if (opts.me) {
+      // git matches --author against "Name <email>", so the brackets pin it to the whole address.
+      author = `<${await userEmail(cwd)}>`;
+      authorIsLiteral = true;
+    }
+    return parseLog(readGitLog({ cwd, since, until, author, authorIsLiteral, all: opts.all }));
+  };
 
+  let allCommits;
+  let repo;
+  if (opts.repos) {
+    const repos = findRepos(opts.path, 4);
+    if (!repos.length) throw new WrappedError(`No git repositories found under ${opts.path}`);
+    const seen = new Set();
+    allCommits = [];
+    for (const dir of repos) {
+      let commits;
+      try {
+        commits = await readRepo(dir);
+      } catch (err) {
+        if (err instanceof WrappedError && /user\.email/.test(err.message)) throw err;
+        continue; // a broken or empty repo shouldn't spoil everyone else's yearbook
+      }
+      const name = repoName(dir);
+      for (const c of commits) {
+        // The same project cloned twice (or a fork next to its upstream) shares commits: count them once.
+        if (seen.has(c.hash)) continue;
+        seen.add(c.hash);
+        allCommits.push({ ...c, repo: name });
+      }
+    }
+    repo = `${repos.length} project${repos.length === 1 ? '' : 's'}`;
+  } else {
+    allCommits = await readRepo(opts.path);
+    repo = repoName(opts.path);
+  }
+
+  const commits = opts.year ? filterByYear(allCommits, opts.year) : allCommits;
   const stats = computeStats(commits, { top: opts.top });
-  const repo = repoName(opts.path);
+  if (opts.year) {
+    stats.compare = compareYears(stats, computeStats(filterByYear(allCommits, opts.year - 1)), opts.year - 1);
+  }
   const label = opts.year
     ? String(opts.year)
     : opts.since || opts.until
@@ -159,7 +200,7 @@ export async function run(argv = process.argv.slice(2), { stdout = process.stdou
     const base = `git-yearbook-${slug(repo)}${opts.year ? '-' + opts.year : ''}`;
     // Default to the temp folder so the card never leaves a stray file in the user's repo.
     const file = opts.out ? resolve(opts.out) : join(tmpdir(), `${base}.html`);
-    const svg = renderCardSvg(stats, { repo, label });
+    const svg = renderCardSvg(stats, { repo, label, theme: opts.theme });
     writeFileSync(file, /\.svg$/i.test(file) ? svg : renderCardHtml(svg, { title: `${repo} · git yearbook`, fileName: base }), 'utf8');
     const opened = !opts.noOpen && !env.CI && /\.html$/i.test(file) && openFile(file);
     stdout.write(`\n  🎁 Your yearbook card is ready: ${file}\n`);

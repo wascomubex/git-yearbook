@@ -139,6 +139,20 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
   out.push(big(stats.filesTouched, 'files touched'));
   out.push(big(stats.activeDays, `active days  ${c.dim(`(${prettyDate(stats.firstCommit)} → ${prettyDate(stats.lastCommit)})`)}`));
   if (stats.contributors > 1) out.push(big(stats.contributors, 'contributors'));
+  if (stats.projects > 1) out.push(big(stats.projects, 'projects'));
+
+  const cmp = stats.compare;
+  if (cmp) {
+    const arrow = (v, what) => {
+      if (v === null || v === undefined) return null;
+      if (v === 0) return c.dim(`= ${what}`);
+      const s = `${v > 0 ? '▲' : '▼'} ${Math.abs(v)}% ${what}`;
+      return v > 0 ? c.green(s) : c.red(s);
+    };
+    const parts = [arrow(cmp.commitsChange, 'commits'), arrow(cmp.linesChange, 'lines'), arrow(cmp.activeDaysChange, 'active days')].filter(Boolean);
+    out.push('');
+    out.push(`  ${c.dim(`vs ${cmp.year}:`)} ${parts.join(c.dim('  ·  '))}`);
+  }
 
   section('Your coding personality');
   const [main, ...extra] = stats.personality;
@@ -174,6 +188,21 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
     });
   }
 
+  if (stats.awards && stats.awards.length) {
+    section('Team awards');
+    for (const a of stats.awards) {
+      out.push(`  ${a.emoji}  ${c.bold(c.yellow(a.title.padEnd(16)))} ${truncate(a.name, 20).padEnd(20)} ${c.dim(a.detail)}`);
+    }
+  }
+
+  if (stats.projects > 1) {
+    section('Top projects');
+    const maxP = stats.topProjects[0].commits;
+    for (const p of stats.topProjects) {
+      out.push(`  ${truncate(p.name, 20).padEnd(20)} ${c.magenta(bar(p.commits, maxP, 24).padEnd(24))} ${fmt(p.commits)}`);
+    }
+  }
+
   if (stats.topLanguages.length) {
     section('Top languages');
     for (const l of stats.topLanguages) {
@@ -206,7 +235,7 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
   for (const row of heatmap(stats.calendar, stats.lastCommit, c)) out.push(`  ${row}`);
 
   out.push('');
-  out.push(`  ${c.dim('Share it:')} npx git-yearbook --markdown > YEARBOOK.md`);
+  out.push(`  ${c.dim('Share it as an image:')} npx git-yearbook --me --card`);
   out.push('');
   return out.join('\n');
 }
@@ -232,6 +261,16 @@ export function renderMarkdown(stats, { repo = 'repo', label = 'all time' } = {}
   }
   const facts = funFacts(stats);
   if (facts.length) lines.push(`| **Fun facts** | ${facts.slice(0, 3).map((f) => `${f.emoji} ${f.text.replace(/\|/g, '\\|')}`).join('<br>')} |`);
+  if (stats.compare && stats.compare.commitsChange !== null) {
+    const v = stats.compare.commitsChange;
+    lines.push(`| **vs ${stats.compare.year}** | ${v === 0 ? 'same number of' : `${v > 0 ? '▲' : '▼'} ${Math.abs(v)}% ${v > 0 ? 'more' : 'fewer'}`} commits |`);
+  }
+  if (stats.projects > 1) {
+    lines.push(`| **Top projects** | ${stats.topProjects.slice(0, 3).map((p) => `${p.name.replace(/\|/g, '\\|')} (${fmt(p.commits)})`).join(', ')} |`);
+  }
+  if (stats.awards && stats.awards.length) {
+    lines.push(`| **Team awards** | ${stats.awards.map((a) => `${a.emoji} ${a.title}: ${a.name.replace(/\|/g, '\\|')}`).join('<br>')} |`);
+  }
   if (stats.contributors > 1) {
     lines.push(`| **Top contributors** | ${stats.topAuthors.slice(0, 3).map((a) => `${a.name} (${fmt(a.commits)})`).join(', ')} |`);
   }

@@ -39,6 +39,30 @@ This opens your yearbook as an image card in the browser. Click **Download PNG**
   <img src="https://raw.githubusercontent.com/wascomubex/git-yearbook/main/docs/card.svg" alt="A git-yearbook share card: coding personality, commits, lines of code, streak, top languages and a heatmap" width="380">
 </p>
 
+Pick your colours with `--theme`: `wrapped` (default), `sunset`, `ocean`, `forest`, `midnight` or `neon`.
+
+## 🗂️ Your whole year, across every project
+
+Most of us don't live in one repo. Point git-yearbook at the folder where you keep your code and add `--repos`:
+
+```bash
+npx git-yearbook ~/code --repos --year 2026 --me --card
+```
+
+It finds every git repo inside, combines your commits into one yearbook, and lists your top projects. The same project cloned twice is only counted once.
+
+## 📈 This year vs last year
+
+With `--year`, git-yearbook also compares against the year before: "▲ 42% more commits than 2025", plus changes in lines and active days. It shows up in the terminal report, the Markdown summary and on the card.
+
+## 🏆 Team awards
+
+Run it on a shared repo and everyone gets something: 🏆 MVP, 🦉 Night Owl, 🐦 Early Bird, ⚔️ Weekend Hero, 🐛 Bug Squasher, 🧹 The Cleaner, 💥 Big Bang and 📅 Most Consistent. Each person wins at most one award, so the whole team gets a mention. Great for a year-end team channel:
+
+```bash
+npx git-yearbook --year 2026 --markdown > TEAM-YEARBOOK.md
+```
+
 ## 🏅 Put a badge on your profile
 
 ```bash
@@ -59,6 +83,9 @@ This saves `git-yearbook-badge.svg`, a small badge with your personality, streak
 | 🕐 **When you code** | commits by weekday, a 24-hour sparkline, your peak day and hour |
 | 🔥 **Streaks** | your longest run of consecutive days, and your single busiest day |
 | 👥 **Top contributors** | who shipped the most |
+| 🏆 **Team awards** | MVP, Night Owl, Bug Squasher and more, one per person |
+| 📈 **Year over year** | how this year compares with the last one |
+| 🗂️ **Top projects** | with `--repos`, which of your projects got the most love |
 | 🧠 **Top languages** | by lines changed, with lockfiles, `dist/` and minified files ignored |
 | 📁 **Hot files** | the files you couldn't stop touching |
 | 💬 **Commit messages** | average length, % of fixes, your favourite words |
@@ -101,8 +128,10 @@ npx git-yearbook --json                    # raw stats for your own charts and b
 | `-a, --author <who>` | Only commits whose author name or email matches |
 | `--me` | Only your commits (uses `git config user.email`) |
 | `--all` | Include every branch, not just the current one |
+| `-r, --repos` | Combine every git repo inside the given folder into one yearbook |
 | `-n, --top <N>` | How many authors, files and languages to list (default `5`) |
 | `--card` | Make a shareable image card (HTML with a PNG download) and open it |
+| `-t, --theme <name>` | Card colours: `wrapped`, `sunset`, `ocean`, `forest`, `midnight`, `neon` |
 | `--badge` | Make an SVG badge for your profile README |
 | `-o, --out <file>` | Where to save the card or badge (a `.svg` path gives the card as a plain SVG) |
 | `--no-open` | Save the card without opening a browser |

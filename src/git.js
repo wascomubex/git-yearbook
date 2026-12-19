@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 export class WrappedError extends Error {}
 
@@ -33,11 +35,43 @@ export function readGitLog({ cwd = process.cwd(), since, until, author, authorIs
     }
     const stderr = String(err.stderr || '');
     if (/not a git repository/i.test(stderr)) {
-      throw new WrappedError(`Not a git repository: ${cwd}\nRun git-yearbook inside a repo, or pass a path: git-yearbook ~/code/my-project`);
+      const inside = findRepos(cwd, 2).length;
+      const hint = inside
+        ? `This folder has ${inside} repo${inside === 1 ? '' : 's'} inside it. To combine them all: git-yearbook "${cwd}" --repos`
+        : 'Run git-yearbook inside a repo, or pass a path: git-yearbook ~/code/my-project';
+      throw new WrappedError(`Not a git repository: ${cwd}\n${hint}`);
     }
     if (/does not have any commits/i.test(stderr)) return '';
     throw new WrappedError(stderr.trim() || err.message);
   }
+}
+
+const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', 'dist', 'build', 'out', '.next', '.cache', 'target', '.venv', 'venv', '__pycache__', 'AppData', 'Library']);
+
+/**
+ * Find git repositories under `root`, up to `depth` folders deep. A folder that is a
+ * repo is not searched further (its submodules and nested clones belong to it).
+ */
+export function findRepos(root, depth = 3) {
+  const found = [];
+  const walk = (dir, level) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return; // unreadable folder: skip it quietly
+    }
+    if (entries.some((e) => e.name === '.git')) {
+      found.push(dir);
+      return;
+    }
+    if (level >= depth) return;
+    for (const e of entries) {
+      if (e.isDirectory() && !e.isSymbolicLink() && !SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(join(dir, e.name), level + 1);
+    }
+  };
+  walk(root, 0);
+  return found.sort();
 }
 
 /** Best-effort repo name: the top-level folder name. */

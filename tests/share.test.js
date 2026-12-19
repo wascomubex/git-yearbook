@@ -1,9 +1,13 @@
 // Fun facts, new personalities, the image card and the badge.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeStats, longestGap, personality } from '../src/stats.js';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { compareYears, computeStats, longestGap, personality, teamAwards } from '../src/stats.js';
 import { funFacts, renderMarkdown } from '../src/render.js';
-import { compact, renderCardHtml, renderCardSvg } from '../src/card.js';
+import { compact, compareLine, renderCardHtml, renderCardSvg, THEMES } from '../src/card.js';
+import { findRepos } from '../src/git.js';
 import { renderBadge } from '../src/badge.js';
 import { parseCliArgs } from '../src/cli.js';
 import { syntheticCommits } from '../scripts/demo.js';
@@ -79,6 +83,47 @@ test('badge is a valid SVG with personality, streak and commits', () => {
   assert.match(svg, /Marathoner · 15-day streak · 665 commits/);
 });
 
+test('team awards: one per person, only above the bar', () => {
+  const person = (name, o) => ({ name, commits: 0, night: 0, early: 0, weekend: 0, fixes: 0, deleted: 0, biggest: 0, days: new Set(), ...o });
+  const awards = teamAwards([
+    person('Ada', { commits: 50, night: 30, fixes: 9 }),
+    person('Bo', { commits: 10, night: 20 }),
+    person('Cy', { commits: 2, night: 1 }),
+  ]);
+  assert.deepEqual(awards.map((a) => `${a.title}:${a.name}`), ['MVP:Ada', 'Night Owl:Bo']);
+  assert.equal(awards[1].detail, '20 commits after 10pm');
+  assert.deepEqual(teamAwards([person('Solo', { commits: 9 })]), []);
+});
+
+test('compareYears and compareLine', () => {
+  const cur = computeStats(syntheticCommits());
+  assert.equal(compareYears(cur, computeStats([]), 2025), null);
+  const half = { ...cur, totalCommits: Math.round(cur.totalCommits / 2), linesAdded: cur.linesAdded, activeDays: cur.activeDays, streak: cur.streak };
+  const cmp = compareYears(cur, half, 2025);
+  assert.equal(cmp.year, 2025);
+  assert.equal(cmp.commitsChange, 100);
+  assert.equal(compareLine(cmp), '▲ 100% more commits than 2025');
+  assert.equal(compareLine({ year: 2025, commitsChange: -25 }), '▼ 25% fewer commits than 2025');
+  assert.equal(compareLine(null), null);
+});
+
+test('card themes change the background', () => {
+  const stats = computeStats(syntheticCommits());
+  for (const [name, [first]] of Object.entries(THEMES)) {
+    assert.match(renderCardSvg(stats, { theme: name }), new RegExp(first));
+  }
+});
+
+test('findRepos finds nested repos and skips node_modules', () => {
+  const root = mkdtempSync(join(tmpdir(), 'yb-find-'));
+  try {
+    for (const d of ['a/.git', 'b/c/.git', 'node_modules/x/.git', 'a/sub/.git']) mkdirSync(join(root, d), { recursive: true });
+    assert.deepEqual(findRepos(root).map((p) => p.slice(root.length + 1).replace(/\\/g, '/')), ['a', 'b/c']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('parseCliArgs accepts --card/--badge/--out and rejects bad combos', () => {
   const a = parseCliArgs(['--card', '--no-open', '-o', 'x.html']);
   assert.equal(a.card, true);
@@ -86,4 +131,8 @@ test('parseCliArgs accepts --card/--badge/--out and rejects bad combos', () => {
   assert.equal(a.out, 'x.html');
   assert.throws(() => parseCliArgs(['--card', '--badge']), /not both/);
   assert.throws(() => parseCliArgs(['--out', 'x.svg']), /only works with/);
+  assert.equal(parseCliArgs(['--card', '--theme', 'sunset']).theme, 'sunset');
+  assert.throws(() => parseCliArgs(['--card', '--theme', 'nope']), /Unknown --theme/);
+  assert.throws(() => parseCliArgs(['--theme', 'ocean']), /only works with --card/);
+  assert.equal(parseCliArgs(['--repos']).repos, true);
 });
