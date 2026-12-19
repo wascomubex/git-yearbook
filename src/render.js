@@ -88,6 +88,29 @@ export function heatmap(calendar, endDay, c) {
   return rows;
 }
 
+/**
+ * Shareable one-liners built from the stats. `**bold**` marks the highlight;
+ * the terminal renders it in color and Markdown keeps it as bold.
+ */
+export function funFacts(stats) {
+  const facts = [];
+  const f = stats.facts || {};
+  const pages = Math.round(stats.linesAdded / 40);
+  if (pages >= 2) facts.push({ emoji: '📚', text: `You wrote **${fmt(stats.linesAdded)} lines**. Printed, that's about ${fmt(pages)} pages.` });
+  if (f.biggestCommit) {
+    const subject = f.biggestCommit.subject.length > 40 ? f.biggestCommit.subject.slice(0, 39) + '…' : f.biggestCommit.subject;
+    facts.push({ emoji: '💥', text: `Biggest commit: **${fmt(f.biggestCommit.lines)} lines** in "${subject}" (${prettyDate(f.biggestCommit.day)})` });
+  }
+  if (f.longestBreak && f.longestBreak.days >= 7) {
+    facts.push({ emoji: '🏖️', text: `Longest break: **${f.longestBreak.days} days** without a commit (${prettyDate(f.longestBreak.from)} → ${prettyDate(f.longestBreak.to)})` });
+  }
+  if (f.afterMidnight > 0) facts.push({ emoji: '🌙', text: `**${fmt(f.afterMidnight)} commit${f.afterMidnight === 1 ? '' : 's'}** made between midnight and 4am` });
+  if (f.fridayEvening > 0) facts.push({ emoji: '🚢', text: `**${fmt(f.fridayEvening)} commit${f.fridayEvening === 1 ? '' : 's'}** pushed on a Friday after 4pm` });
+  const shortest = stats.messages.shortest;
+  if (shortest && shortest.length <= 12) facts.push({ emoji: '🤐', text: `Shortest commit message ever: **"${shortest}"**` });
+  return facts;
+}
+
 /** Render the full terminal report as a string. */
 export function renderTerminal(stats, { repo = 'repo', label = 'all time', color = true } = {}) {
   const c = createColors(color);
@@ -173,6 +196,12 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
     out.push(`  Favourite words   ${stats.messages.topWords.map((w) => `${c.cyan(w.word)} ${c.dim('(' + w.count + ')')}`).join('  ')}`);
   }
 
+  const facts = funFacts(stats);
+  if (facts.length) {
+    section('Fun facts');
+    for (const f of facts) out.push(`  ${f.emoji}  ${f.text.replace(/\*\*(.+?)\*\*/g, (_, s) => c.bold(c.yellow(s)))}`);
+  }
+
   section('Your year in squares');
   for (const row of heatmap(stats.calendar, stats.lastCommit, c)) out.push(`  ${row}`);
 
@@ -201,6 +230,8 @@ export function renderMarkdown(stats, { repo = 'repo', label = 'all time' } = {}
   if (stats.topLanguages.length) {
     lines.push(`| **Top languages** | ${stats.topLanguages.slice(0, 3).map((l) => `${l.name} (${Math.round(l.share * 100)}%)`).join(', ')} |`);
   }
+  const facts = funFacts(stats);
+  if (facts.length) lines.push(`| **Fun facts** | ${facts.slice(0, 3).map((f) => `${f.emoji} ${f.text.replace(/\|/g, '\\|')}`).join('<br>')} |`);
   if (stats.contributors > 1) {
     lines.push(`| **Top contributors** | ${stats.topAuthors.slice(0, 3).map((a) => `${a.name} (${fmt(a.commits)})`).join(', ')} |`);
   }

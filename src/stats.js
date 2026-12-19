@@ -74,17 +74,33 @@ export function longestStreak(days) {
   return best;
 }
 
+/** Longest stretch of days with no commits between two active days. */
+export function longestGap(days) {
+  const nums = [...new Set(days.map(dayNumber))].sort((a, b) => a - b);
+  let best = { days: 0, from: null, to: null };
+  for (let i = 1; i < nums.length; i++) {
+    const gap = nums[i] - nums[i - 1] - 1;
+    if (gap > best.days) best = { days: gap, from: dayString(nums[i - 1]), to: dayString(nums[i]) };
+  }
+  return best;
+}
+
 function share(arr, idxs) {
   const total = arr.reduce((a, b) => a + b, 0);
   return total ? idxs.reduce((a, i) => a + arr[i], 0) / total : 0;
 }
 
 /** Pick a fun "coding personality" from when and how you commit. */
-export function personality({ byHour, byWeekday, fixRatio, streak, totalCommits }) {
+export function personality({
+  byHour, byWeekday, fixRatio, streak, totalCommits,
+  averageLength = 30, linesAdded = 0, linesDeleted = 0, busiestDayCommits = 0, fridayEvening = 0,
+}) {
   const night = share(byHour, [22, 23, 0, 1, 2, 3]);
   const early = share(byHour, [5, 6, 7, 8]);
   const weekend = share(byWeekday, [0, 6]);
   const office = share(byHour, [9, 10, 11, 12, 13, 14, 15, 16]);
+  const lunch = share(byHour, [12, 13]);
+  const enough = totalCommits >= 10;
 
   const badges = [];
   if (night >= 0.3) badges.push({ title: 'Night Owl', emoji: '🦉', detail: `${pct(night)} of commits land between 10pm and 4am` });
@@ -93,6 +109,12 @@ export function personality({ byHour, byWeekday, fixRatio, streak, totalCommits 
   if (streak >= 14) badges.push({ title: 'Marathoner', emoji: '🏃', detail: `a ${streak}-day commit streak` });
   if (fixRatio >= 0.3 && totalCommits >= 10) badges.push({ title: 'Bug Hunter', emoji: '🐛', detail: `${pct(fixRatio)} of commits are fixes` });
   if (office >= 0.75 && weekend < 0.1) badges.push({ title: 'Nine-to-Fiver', emoji: '💼', detail: `${pct(office)} of commits in office hours, weekends off` });
+  if (enough && fridayEvening / totalCommits >= 0.12) badges.push({ title: 'Friday Deployer', emoji: '🚢', detail: `${fridayEvening} commits on Friday after 4pm. Brave.` });
+  if (enough && lunch >= 0.25) badges.push({ title: 'Lunch Break Hacker', emoji: '🥪', detail: `${pct(lunch)} of commits between 12 and 2pm` });
+  if (busiestDayCommits >= 20) badges.push({ title: 'Sprinter', emoji: '⚡', detail: `${busiestDayCommits} commits in a single day` });
+  if (linesDeleted >= 1000 && linesDeleted >= linesAdded * 0.6) badges.push({ title: 'The Refactorer', emoji: '♻️', detail: `deleted ${linesDeleted.toLocaleString('en-US')} lines. Less is more.` });
+  if (enough && averageLength >= 60) badges.push({ title: 'Commit Poet', emoji: '✍️', detail: `commit messages average ${averageLength} characters` });
+  if (enough && averageLength > 0 && averageLength <= 14) badges.push({ title: 'Minimalist', emoji: '🤏', detail: `commit messages average just ${averageLength} characters` });
   if (!badges.length) badges.push({ title: 'Steady Builder', emoji: '🧱', detail: 'consistent, balanced, reliable' });
   return badges;
 }
@@ -119,9 +141,15 @@ export function computeStats(commits, { top = 5 } = {}) {
   let subjectChars = 0;
   let first = null;
   let last = null;
+  let afterMidnight = 0;
+  let fridayEvening = 0;
+  let biggestCommit = null;
+  let shortestMessage = null;
 
   for (const c of commits) {
     const { day, hour, weekday } = localParts(c.date);
+    if (hour < 4) afterMidnight++;
+    if (weekday === 5 && hour >= 16) fridayEvening++;
     byHour[hour]++;
     byWeekday[weekday]++;
     days.set(day, (days.get(day) || 0) + 1);
@@ -132,12 +160,14 @@ export function computeStats(commits, { top = 5 } = {}) {
     if (!a) authors.set(c.email || c.name, (a = { name: c.name, email: c.email, commits: 0, added: 0, deleted: 0 }));
     a.commits++;
 
+    let commitLines = 0;
     for (const f of c.files) {
       linesAdded += f.added;
       linesDeleted += f.deleted;
       a.added += f.added;
       a.deleted += f.deleted;
       if (isNoise(f.path)) continue;
+      commitLines += f.added + f.deleted;
 
       let fe = files.get(f.path);
       if (!fe) files.set(f.path, (fe = { path: f.path, commits: 0, churn: 0 }));
@@ -153,6 +183,11 @@ export function computeStats(commits, { top = 5 } = {}) {
     }
 
     const subject = c.subject || '';
+    if (commitLines > 0 && (!biggestCommit || commitLines > biggestCommit.lines)) {
+      biggestCommit = { hash: c.hash.slice(0, 7), subject, lines: commitLines, day };
+    }
+    const trimmed = subject.trim();
+    if (trimmed && (!shortestMessage || trimmed.length < shortestMessage.length)) shortestMessage = trimmed;
     subjectChars += subject.length;
     if (/\b(fix(e[sd])?|bug(fix)?|hotfix|patch(ed)?)\b/i.test(subject)) fixes++;
     for (const w of subject.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []) {
@@ -168,6 +203,8 @@ export function computeStats(commits, { top = 5 } = {}) {
   const peakWeekday = totalCommits ? byWeekday.indexOf(Math.max(...byWeekday)) : null;
   const fixRatio = totalCommits ? fixes / totalCommits : 0;
   const langTotal = [...languages.values()].reduce((s, l) => s + l.lines, 0);
+  const averageLength = totalCommits ? Math.round(subjectChars / totalCommits) : 0;
+  const longestBreak = longestGap([...days.keys()]);
 
   return {
     totalCommits,
@@ -188,11 +225,19 @@ export function computeStats(commits, { top = 5 } = {}) {
     topFiles: topN(files, top, 'commits'),
     topLanguages: topN(languages, top, 'lines').map((l) => ({ ...l, share: langTotal ? l.lines / langTotal : 0 })),
     messages: {
-      averageLength: totalCommits ? Math.round(subjectChars / totalCommits) : 0,
+      averageLength,
       fixRatio,
+      shortest: shortestMessage,
       topWords: [...words.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([word, count]) => ({ word, count })),
     },
-    personality: totalCommits ? personality({ byHour, byWeekday, fixRatio, streak: streak.length, totalCommits }) : [],
+    facts: { biggestCommit, longestBreak, afterMidnight, fridayEvening },
+    personality: totalCommits
+      ? personality({
+        byHour, byWeekday, fixRatio, streak: streak.length, totalCommits,
+        averageLength, linesAdded, linesDeleted, fridayEvening,
+        busiestDayCommits: busiestDay ? busiestDay[1] : 0,
+      })
+      : [],
     calendar: Object.fromEntries([...days.entries()].sort()),
   };
 }

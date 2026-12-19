@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +27,8 @@ function makeRepo() {
   return dir;
 }
 
-const runCli = (args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+// CI=1 keeps --card from opening a browser during tests.
+const runCli = (args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', CI: '1' } });
 
 test('CLI renders a real repo', { skip: !hasGit && 'git not installed' }, () => {
   const dir = makeRepo();
@@ -45,6 +46,20 @@ test('CLI renders a real repo', { skip: !hasGit && 'git not installed' }, () => 
     assert.equal(me.totalCommits, 4);
 
     assert.match(runCli([dir, '--markdown']).stdout, /\| \*\*Commits\*\* \| 4 \|/);
+
+    const card = runCli([dir, '--card', '--no-open', '--out', join(dir, 'card.html')]);
+    assert.equal(card.status, 0, card.stderr);
+    assert.match(readFileSync(join(dir, 'card.html'), 'utf8'), /Download PNG/);
+    assert.equal(runCli([dir, '--card', '--out', join(dir, 'card.svg')]).status, 0);
+    assert.match(readFileSync(join(dir, 'card.svg'), 'utf8'), /^<svg/);
+
+    const badge = runCli([dir, '--badge', '--out', join(dir, 'badge.svg')]);
+    assert.equal(badge.status, 0, badge.stderr);
+    assert.match(readFileSync(join(dir, 'badge.svg'), 'utf8'), /4 commits/);
+
+    const empty = runCli([dir, '--year', '2001', '--card', '--no-open', '--out', join(dir, 'none.html')]);
+    assert.equal(empty.status, 1);
+    assert.match(empty.stderr, /No commits found/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

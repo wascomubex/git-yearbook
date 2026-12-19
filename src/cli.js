@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readGitLog, repoName, WrappedError } from './git.js';
 import { parseLog } from './parse.js';
 import { computeStats, filterByYear } from './stats.js';
 import { renderMarkdown, renderTerminal } from './render.js';
+import { renderCardHtml, renderCardSvg } from './card.js';
+import { renderBadge } from './badge.js';
 
 const HELP = `
   git-yearbook: your git history, wrapped.
@@ -21,6 +25,10 @@ const HELP = `
         --me               Only your commits (uses git config user.email)
         --all              Include all branches, not just the current one
     -n, --top <N>          How many authors/files/languages to list (default 5)
+        --card             Make a shareable image card and open it in your browser
+        --badge            Make an SVG badge for your GitHub profile README
+    -o, --out <file>       Where to save the card or badge
+        --no-open          Save the card without opening the browser
         --json             Print raw stats as JSON
         --markdown         Print a shareable Markdown summary
         --no-color         Disable colors (also respects NO_COLOR)
@@ -32,6 +40,8 @@ const HELP = `
     npx git-yearbook --year 2026 --me    # your 2026 in this repo
     npx git-yearbook ~/code/app --since "6 months ago"
     npx git-yearbook --markdown > YEARBOOK.md
+    npx git-yearbook --year 2026 --me --card   # an image to post
+    npx git-yearbook --me --badge              # a badge for your profile
 `;
 
 function version() {
@@ -41,8 +51,9 @@ function version() {
 
 export function parseCliArgs(argv) {
   const noColor = argv.includes('--no-color');
+  const noOpen = argv.includes('--no-open');
   const { values, positionals } = parseArgs({
-    args: argv.filter((a) => a !== '--no-color' && a !== '--color'),
+    args: argv.filter((a) => !['--no-color', '--color', '--no-open'].includes(a)),
     allowPositionals: true,
     options: {
       year: { type: 'string', short: 'y' },
@@ -54,6 +65,9 @@ export function parseCliArgs(argv) {
       top: { type: 'string', short: 'n' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
+      card: { type: 'boolean' },
+      badge: { type: 'boolean' },
+      out: { type: 'string', short: 'o' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -72,9 +86,31 @@ export function parseCliArgs(argv) {
     if (!Number.isInteger(top) || top < 1 || top > 100) throw new WrappedError(`--top must be 1-100, got "${values.top}"`);
   }
   if (positionals.length > 1) throw new WrappedError(`Expected at most one path, got: ${positionals.join(' ')}`);
+  if (values.card && values.badge) throw new WrappedError('Use --card or --badge, not both at once.');
+  if (values.out && !values.card && !values.badge) throw new WrappedError('--out only works with --card or --badge.');
 
-  return { ...values, year, top, noColor, path: resolve(positionals[0] || '.') };
+  return { ...values, year, top, noColor, noOpen, path: resolve(positionals[0] || '.') };
 }
+
+/** Open a file with the system's default app. Best effort: failures are ignored. */
+function openFile(file) {
+  const win = process.platform === 'win32';
+  const [cmd, args] =
+    win ? ['cmd', ['/c', 'start', '""', `"${file}"`]]
+      : process.platform === 'darwin' ? ['open', [file]]
+        : ['xdg-open', [file]];
+  try {
+    // On Windows `start` needs its quoting passed through untouched, so paths with spaces work.
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: win });
+    child.on('error', () => {});
+    child.unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'repo';
 
 async function userEmail(cwd) {
   const { execFileSync } = await import('node:child_process');
@@ -113,6 +149,29 @@ export async function run(argv = process.argv.slice(2), { stdout = process.stdou
     : opts.since || opts.until
       ? [opts.since && `since ${opts.since}`, opts.until && `until ${opts.until}`].filter(Boolean).join(' ')
       : 'all time';
+
+  if ((opts.card || opts.badge) && !stats.totalCommits) {
+    throw new WrappedError(`No commits found for ${label}, so there's nothing to put on a ${opts.card ? 'card' : 'badge'}.`);
+  }
+
+  if (opts.card) {
+    const base = `git-yearbook-${slug(repo)}${opts.year ? '-' + opts.year : ''}`;
+    // Default to the temp folder so the card never leaves a stray file in the user's repo.
+    const file = opts.out ? resolve(opts.out) : join(tmpdir(), `${base}.html`);
+    const svg = renderCardSvg(stats, { repo, label });
+    writeFileSync(file, /\.svg$/i.test(file) ? svg : renderCardHtml(svg, { title: `${repo} · git yearbook`, fileName: base }), 'utf8');
+    const opened = !opts.noOpen && !env.CI && /\.html$/i.test(file) && openFile(file);
+    stdout.write(`\n  🎁 Your yearbook card is ready: ${file}\n`);
+    stdout.write(opened ? '     Opening it in your browser. Click "Download PNG" and share it.\n\n' : '     Open it in a browser, click "Download PNG", and share it.\n\n');
+    return;
+  }
+
+  if (opts.badge) {
+    const file = resolve(opts.out || 'git-yearbook-badge.svg');
+    writeFileSync(file, renderBadge(stats), 'utf8');
+    stdout.write(`\n  🏅 Badge saved: ${file}\n     Commit it to your profile repo and add this to its README:\n\n     ![git yearbook](./${file.split(/[\\/]/).pop()})\n\n`);
+    return;
+  }
 
   if (opts.json) return void stdout.write(JSON.stringify({ repo, label, ...stats }, null, 2) + '\n');
   if (opts.markdown) return void stdout.write(renderMarkdown(stats, { repo, label }));

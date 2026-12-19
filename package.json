@@ -1,6 +1,6 @@
 {
   "name": "git-yearbook",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Your git history, wrapped: a Spotify-Wrapped-style year in review for any git repo, right in your terminal. Zero dependencies.",
   "type": "module",
   "bin": {
@@ -19,7 +19,8 @@
   "scripts": {
     "test": "node --test",
     "demo": "node scripts/demo.js",
-    "screenshot": "node scripts/screenshot.js docs/preview.svg"
+    "screenshot": "node scripts/screenshot.js docs/preview.svg",
+    "docs-images": "node scripts/docs-images.js"
   },
   "engines": {
     "node": ">=18.3"
