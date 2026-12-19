@@ -1,4 +1,4 @@
-# Contributing to git-wrapped
+# Contributing to git-yearbook
 
 Thanks for helping! This project has one rule that keeps it fast and trustworthy: **zero runtime dependencies.** Node's standard library only.
 
@@ -9,7 +9,7 @@ git clone https://github.com/wascomubex/git-wrapped.git
 cd git-wrapped
 npm test           # unit tests + an end-to-end run against a throwaway repo
 npm run demo       # render the report on synthetic data
-node bin/git-wrapped.js ~/code/some-repo   # try it on a real repo
+node bin/git-yearbook.js ~/code/some-repo   # try it on a real repo
 ```
 
 ## Where things live

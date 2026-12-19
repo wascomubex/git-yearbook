@@ -113,7 +113,7 @@ test('renderTerminal output has every section and no ANSI when color is off', ()
 test('renderMarkdown is a table with the key numbers', () => {
   const s = computeStats(syntheticCommits());
   const md = renderMarkdown(s, { repo: 'demo', label: '2026' });
-  assert.match(md, /^# 🎁 git wrapped · demo · 2026/);
+  assert.match(md, /^# 🎁 git yearbook · demo · 2026/);
   assert.ok(md.includes(`| **Commits** | ${s.totalCommits.toLocaleString('en-US')} |`));
 });
 

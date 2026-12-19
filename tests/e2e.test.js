@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const hasGit = spawnSync('git', ['--version']).status === 0;
-const bin = fileURLToPath(new URL('../bin/git-wrapped.js', import.meta.url));
+const bin = fileURLToPath(new URL('../bin/git-yearbook.js', import.meta.url));
 
 function makeRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'git-wrapped-'));
+  const dir = mkdtempSync(join(tmpdir(), 'git-yearbook-'));
   const git = (args, env = {}) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...env }, stdio: 'pipe' });
   git(['init', '-q']);
   git(['config', 'user.name', 'Test User']);

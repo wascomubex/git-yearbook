@@ -1,4 +1,4 @@
-// Renders git-wrapped on a deterministic, synthetic history so you can preview the
+// Renders git-yearbook on a deterministic, synthetic history so you can preview the
 // output (or grab a screenshot for the README) without any git repo.
 //   node scripts/demo.js            # colored terminal output
 //   node scripts/demo.js --markdown # markdown summary

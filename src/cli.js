@@ -7,11 +7,11 @@ import { computeStats, filterByYear } from './stats.js';
 import { renderMarkdown, renderTerminal } from './render.js';
 
 const HELP = `
-  git-wrapped: your git history, wrapped.
+  git-yearbook: your git history, wrapped.
 
   Usage
-    npx git-wrapped [path] [options]
-    git wrapped [options]              (once installed globally)
+    npx git-yearbook [path] [options]
+    git yearbook [options]              (once installed globally)
 
   Options
     -y, --year <YYYY>      Only this calendar year (e.g. --year 2026)
@@ -28,10 +28,10 @@ const HELP = `
     -v, --version          Show version
 
   Examples
-    npx git-wrapped                     # this repo, all time
-    npx git-wrapped --year 2026 --me    # your 2026 in this repo
-    npx git-wrapped ~/code/app --since "6 months ago"
-    npx git-wrapped --markdown > WRAPPED.md
+    npx git-yearbook                     # this repo, all time
+    npx git-yearbook --year 2026 --me    # your 2026 in this repo
+    npx git-yearbook ~/code/app --since "6 months ago"
+    npx git-yearbook --markdown > YEARBOOK.md
 `;
 
 function version() {

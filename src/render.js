@@ -99,7 +99,7 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
   };
 
   out.push('');
-  out.push(`  ${c.bold(c.magenta('git wrapped'))} ${c.dim('·')} ${c.bold(repo)} ${c.dim('·')} ${c.cyan(label)}`);
+  out.push(`  ${c.bold(c.magenta('git yearbook'))} ${c.dim('·')} ${c.bold(repo)} ${c.dim('·')} ${c.cyan(label)}`);
   out.push(`  ${c.dim('═'.repeat(56))}`);
 
   if (!stats.totalCommits) {
@@ -177,16 +177,16 @@ export function renderTerminal(stats, { repo = 'repo', label = 'all time', color
   for (const row of heatmap(stats.calendar, stats.lastCommit, c)) out.push(`  ${row}`);
 
   out.push('');
-  out.push(`  ${c.dim('Share it:')} npx git-wrapped --markdown > WRAPPED.md`);
+  out.push(`  ${c.dim('Share it:')} npx git-yearbook --markdown > YEARBOOK.md`);
   out.push('');
   return out.join('\n');
 }
 
 /** A compact, shareable Markdown summary. */
 export function renderMarkdown(stats, { repo = 'repo', label = 'all time' } = {}) {
-  if (!stats.totalCommits) return `# git wrapped · ${repo} · ${label}\n\nNo commits found.\n`;
+  if (!stats.totalCommits) return `# git yearbook · ${repo} · ${label}\n\nNo commits found.\n`;
   const lines = [
-    `# 🎁 git wrapped · ${repo} · ${label}`,
+    `# 🎁 git yearbook · ${repo} · ${label}`,
     '',
     `| | |`,
     `|---|---|`,
@@ -204,6 +204,6 @@ export function renderMarkdown(stats, { repo = 'repo', label = 'all time' } = {}
   if (stats.contributors > 1) {
     lines.push(`| **Top contributors** | ${stats.topAuthors.slice(0, 3).map((a) => `${a.name} (${fmt(a.commits)})`).join(', ')} |`);
   }
-  lines.push('', '<sub>Made with [git-wrapped](https://www.npmjs.com/package/git-wrapped): `npx git-wrapped`</sub>', '');
+  lines.push('', '<sub>Made with [git-yearbook](https://www.npmjs.com/package/git-yearbook): `npx git-yearbook`</sub>', '');
   return lines.join('\n');
 }

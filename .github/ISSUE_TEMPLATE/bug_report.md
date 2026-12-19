@@ -8,7 +8,7 @@ labels: bug
 
 **Command you ran**
 ```
-npx git-wrapped ...
+npx git-yearbook ...
 ```
 
 **Output or error**

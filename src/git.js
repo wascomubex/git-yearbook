@@ -30,7 +30,7 @@ export function readGitLog({ cwd = process.cwd(), since, until, author, all = fa
     }
     const stderr = String(err.stderr || '');
     if (/not a git repository/i.test(stderr)) {
-      throw new WrappedError(`Not a git repository: ${cwd}\nRun git-wrapped inside a repo, or pass a path: git-wrapped ~/code/my-project`);
+      throw new WrappedError(`Not a git repository: ${cwd}\nRun git-yearbook inside a repo, or pass a path: git-yearbook ~/code/my-project`);
     }
     if (/does not have any commits/i.test(stderr)) return '';
     throw new WrappedError(stderr.trim() || err.message);

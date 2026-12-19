@@ -1,18 +1,18 @@
 <div align="center">
 
-# 🎁 git-wrapped
+# 🎁 git-yearbook
 
 **Your git history, wrapped.**
 A Spotify-Wrapped-style year in review for any git repo, right in your terminal.
 
-[![npm](https://img.shields.io/npm/v/git-wrapped?color=cb3837&logo=npm)](https://www.npmjs.com/package/git-wrapped)
+[![npm](https://img.shields.io/npm/v/git-yearbook?color=cb3837&logo=npm)](https://www.npmjs.com/package/git-yearbook)
 [![CI](https://github.com/wascomubex/git-wrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/wascomubex/git-wrapped/actions/workflows/ci.yml)
 ![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ```bash
-npx git-wrapped
+npx git-yearbook
 ```
 
 No install, no sign-up, no API keys. It reads your local `git log` and nothing leaves your machine.
@@ -22,7 +22,7 @@ No install, no sign-up, no API keys. It reads your local `git log` and nothing l
 ---
 
 ```
-  git wrapped · demo-project · 2026
+  git yearbook · demo-project · 2026
   ════════════════════════════════════════════════════════
 
         665  commits
@@ -92,26 +92,26 @@ No install, no sign-up, no API keys. It reads your local `git log` and nothing l
 Run it inside any git repo:
 
 ```bash
-npx git-wrapped                       # this repo, all time
-npx git-wrapped --year 2026           # one calendar year
-npx git-wrapped --year 2026 --me      # just your commits
-npx git-wrapped ~/code/my-app         # any repo, by path
-npx git-wrapped --since "6 months ago"
-npx git-wrapped --author "ada@"       # filter by name or email
+npx git-yearbook                       # this repo, all time
+npx git-yearbook --year 2026           # one calendar year
+npx git-yearbook --year 2026 --me      # just your commits
+npx git-yearbook ~/code/my-app         # any repo, by path
+npx git-yearbook --since "6 months ago"
+npx git-yearbook --author "ada@"       # filter by name or email
 ```
 
-Or install it once. Because the binary is named `git-wrapped`, git picks it up as a subcommand:
+Or install it once. Because the binary is named `git-yearbook`, git picks it up as a subcommand:
 
 ```bash
-npm install -g git-wrapped
-git wrapped --year 2026
+npm install -g git-yearbook
+git yearbook --year 2026
 ```
 
 ### Share it
 
 ```bash
-npx git-wrapped --markdown > WRAPPED.md   # a tidy table for your README, blog or PR
-npx git-wrapped --json                    # raw stats for your own charts and bots
+npx git-yearbook --markdown > YEARBOOK.md   # a tidy table for your README, blog or PR
+npx git-yearbook --json                    # raw stats for your own charts and bots
 ```
 
 ### Options
@@ -132,7 +132,7 @@ npx git-wrapped --json                    # raw stats for your own charts and bo
 ## 🧩 Use it as a library
 
 ```js
-import { readGitLog, parseLog, computeStats, renderMarkdown } from 'git-wrapped';
+import { readGitLog, parseLog, computeStats, renderMarkdown } from 'git-yearbook';
 
 const commits = parseLog(readGitLog({ cwd: '/path/to/repo', since: '2026-01-01' }));
 const stats = computeStats(commits);
@@ -142,11 +142,11 @@ console.log(renderMarkdown(stats, { repo: 'my-repo', label: '2026' }));
 
 ## ❓ FAQ
 
-**Is my code sent anywhere?** No. git-wrapped runs `git log` locally and does the maths in Node. There are no network calls, no telemetry and no dependencies.
+**Is my code sent anywhere?** No. git-yearbook runs `git log` locally and does the maths in Node. There are no network calls, no telemetry and no dependencies.
 
 **Why do times look different from GitHub?** Hours and days use each *author's* local clock. A commit at 11pm in Berlin counts as a late-night commit wherever you run the tool. That's what makes the Night Owl badge accurate.
 
-**It's slow on a huge monorepo.** Narrow the range with `--year` or `--since`. git-wrapped streams one `git log --numstat` call, so it's usually git itself doing the work.
+**It's slow on a huge monorepo.** Narrow the range with `--year` or `--since`. git-yearbook streams one `git log --numstat` call, so it's usually git itself doing the work.
 
 **Merge commits?** They're excluded, so they don't double-count lines.
 
@@ -159,7 +159,7 @@ npm run demo
 npm test
 ```
 
-If git-wrapped made you smile, a ⭐ helps other people find it.
+If git-yearbook made you smile, a ⭐ helps other people find it.
 
 ## License
 
