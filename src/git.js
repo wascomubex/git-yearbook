@@ -9,11 +9,14 @@ const FORMAT = '%x1e%H%x1f%an%x1f%ae%x1f%aI%x1f%s';
  * Each commit starts with \x1e; header fields are separated by \x1f,
  * followed by `--numstat` lines (added\tdeleted\tpath).
  */
-export function readGitLog({ cwd = process.cwd(), since, until, author, all = false } = {}) {
+export function readGitLog({ cwd = process.cwd(), since, until, author, authorIsLiteral = false, all = false } = {}) {
   const args = ['log', '--no-merges', '--no-color', `--pretty=format:${FORMAT}`, '--numstat'];
   if (since) args.push(`--since=${since}`);
   if (until) args.push(`--until=${until}`);
   if (author) args.push(`--author=${author}`);
+  // git's default regex flavour treats `\+` as "one or more", so an escaped email such as
+  // 123+name@users.noreply.github.com never matches. Literal authors use --fixed-strings instead.
+  if (author && authorIsLiteral) args.push('--fixed-strings');
   if (all) args.push('--all');
 
   try {

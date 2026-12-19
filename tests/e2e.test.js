@@ -16,7 +16,8 @@ function makeRepo() {
   const git = (args, env = {}) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...env }, stdio: 'pipe' });
   git(['init', '-q']);
   git(['config', 'user.name', 'Test User']);
-  git(['config', 'user.email', 'test@example.com']);
+  // A GitHub-noreply-style address: the "+" used to break --me.
+  git(['config', 'user.email', '12345+test@users.noreply.github.com']);
   git(['config', 'commit.gpgsign', 'false']);
   const dates = ['2026-01-05T23:30:00+01:00', '2026-01-06T00:15:00+01:00', '2026-01-07T23:00:00+01:00', '2025-06-01T12:00:00+00:00'];
   dates.forEach((date, i) => {

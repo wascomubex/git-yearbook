@@ -89,10 +89,10 @@ export function renderCardSvg(stats, { repo = 'repo', label = 'all time' } = {})
   <text x="240" y="385" font-family="${SANS}" font-size="72" font-weight="800" fill="#ffffff">${esc(p.title)}</text>
   <text x="240" y="435" font-family="${SANS}" font-size="30" fill="#ffffff" fill-opacity="0.8">${esc(clip(p.detail, 44))}</text>
 
-  ${statTile(80, 500, compact(stats.totalCommits), 'commits')}
+  ${statTile(80, 500, compact(stats.totalCommits), stats.totalCommits === 1 ? 'commit' : 'commits')}
   ${statTile(560, 500, '+' + compact(stats.linesAdded), 'lines of code')}
   ${statTile(80, 670, `${stats.streak.length} day${stats.streak.length === 1 ? '' : 's'}`, 'longest streak')}
-  ${statTile(560, 670, compact(stats.activeDays), 'active days')}
+  ${statTile(560, 670, compact(stats.activeDays), stats.activeDays === 1 ? 'active day' : 'active days')}
 
   <text x="80" y="896" font-family="${SANS}" font-size="30" font-weight="700" fill="#ffffff" fill-opacity="0.75">Top languages</text>
   ${langBars}

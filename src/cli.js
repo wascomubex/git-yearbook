@@ -121,17 +121,18 @@ async function userEmail(cwd) {
   }
 }
 
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 export async function run(argv = process.argv.slice(2), { stdout = process.stdout, env = process.env } = {}) {
   const opts = parseCliArgs(argv);
   if (opts.help) return void stdout.write(HELP);
   if (opts.version) return void stdout.write(version() + '\n');
 
   let author = opts.author;
-  if (opts.me) author = escapeRegex(await userEmail(opts.path));
+  let authorIsLiteral = false;
+  if (opts.me) {
+    // git matches --author against "Name <email>", so the brackets pin it to the whole address.
+    author = `<${await userEmail(opts.path)}>`;
+    authorIsLiteral = true;
+  }
 
   // For --year we filter by the author's local date ourselves instead of passing
   // --since/--until to git: git stops walking history at the first commit older than
@@ -139,7 +140,7 @@ export async function run(argv = process.argv.slice(2), { stdout = process.stdou
   const since = opts.year ? undefined : opts.since;
   const until = opts.year ? undefined : opts.until;
 
-  let commits = parseLog(readGitLog({ cwd: opts.path, since, until, author, all: opts.all }));
+  let commits = parseLog(readGitLog({ cwd: opts.path, since, until, author, authorIsLiteral, all: opts.all }));
   if (opts.year) commits = filterByYear(commits, opts.year);
 
   const stats = computeStats(commits, { top: opts.top });
