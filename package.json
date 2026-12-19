@@ -1,0 +1,48 @@
+{
+  "name": "git-wrapped",
+  "version": "1.0.0",
+  "description": "Your git history, wrapped. A Spotify-Wrapped-style year in review for any git repo, right in your terminal. Zero dependencies.",
+  "type": "module",
+  "bin": {
+    "git-wrapped": "bin/git-wrapped.js"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/",
+    "demo": "node scripts/demo.js"
+  },
+  "engines": {
+    "node": ">=18.3"
+  },
+  "keywords": [
+    "git",
+    "wrapped",
+    "year-in-review",
+    "stats",
+    "cli",
+    "terminal",
+    "commits",
+    "contributors",
+    "developer-tools",
+    "heatmap"
+  ],
+  "license": "MIT",
+  "author": "wascomubex (https://github.com/wascomubex)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wascomubex/git-wrapped.git"
+  },
+  "homepage": "https://github.com/wascomubex/git-wrapped#readme",
+  "bugs": {
+    "url": "https://github.com/wascomubex/git-wrapped/issues"
+  }
+}
