@@ -5,8 +5,8 @@ Thanks for helping! This project has one rule that keeps it fast and trustworthy
 ## Setup
 
 ```bash
-git clone https://github.com/wascomubex/git-wrapped.git
-cd git-wrapped
+git clone https://github.com/wascomubex/git-yearbook.git
+cd git-yearbook
 npm test           # unit tests + an end-to-end run against a throwaway repo
 npm run demo       # render the report on synthetic data
 node bin/git-yearbook.js ~/code/some-repo   # try it on a real repo

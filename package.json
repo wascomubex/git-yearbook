@@ -1,7 +1,7 @@
 {
   "name": "git-yearbook",
-  "version": "1.0.0",
-  "description": "Your git history, wrapped. A Spotify-Wrapped-style year in review for any git repo, right in your terminal. Zero dependencies.",
+  "version": "1.0.1",
+  "description": "Your git history, wrapped: a Spotify-Wrapped-style year in review for any git repo, right in your terminal. Zero dependencies.",
   "type": "module",
   "bin": {
     "git-yearbook": "bin/git-yearbook.js"
@@ -18,7 +18,8 @@
   ],
   "scripts": {
     "test": "node --test",
-    "demo": "node scripts/demo.js"
+    "demo": "node scripts/demo.js",
+    "screenshot": "node scripts/screenshot.js docs/preview.svg"
   },
   "engines": {
     "node": ">=18.3"
@@ -39,10 +40,10 @@
   "author": "wascomubex (https://github.com/wascomubex)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wascomubex/git-wrapped.git"
+    "url": "git+https://github.com/wascomubex/git-yearbook.git"
   },
-  "homepage": "https://github.com/wascomubex/git-wrapped#readme",
+  "homepage": "https://github.com/wascomubex/git-yearbook#readme",
   "bugs": {
-    "url": "https://github.com/wascomubex/git-wrapped/issues"
+    "url": "https://github.com/wascomubex/git-yearbook/issues"
   }
 }

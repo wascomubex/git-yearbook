@@ -6,7 +6,7 @@
 A Spotify-Wrapped-style year in review for any git repo, right in your terminal.
 
 [![npm](https://img.shields.io/npm/v/git-yearbook?color=cb3837&logo=npm)](https://www.npmjs.com/package/git-yearbook)
-[![CI](https://github.com/wascomubex/git-wrapped/actions/workflows/ci.yml/badge.svg)](https://github.com/wascomubex/git-wrapped/actions/workflows/ci.yml)
+[![CI](https://github.com/wascomubex/git-yearbook/actions/workflows/ci.yml/badge.svg)](https://github.com/wascomubex/git-yearbook/actions/workflows/ci.yml)
 ![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -21,57 +21,11 @@ No install, no sign-up, no API keys. It reads your local `git log` and nothing l
 
 ---
 
-```
-  git yearbook · demo-project · 2026
-  ════════════════════════════════════════════════════════
+<p align="center">
+  <img src="https://raw.githubusercontent.com/wascomubex/git-yearbook/main/docs/preview.svg" alt="git-yearbook output: commit stats, coding personality, weekday chart, streaks, top contributors, languages and a contribution heatmap" width="560">
+</p>
 
-        665  commits
-    +40,576  lines added   -19,120 lines removed
-        263  active days  (Jan 7, 2026 → Dec 31, 2026)
-          4  contributors
-
-  Your coding personality
-  ────────────────────────────────────────────────────────
-  🏃  Marathoner  — a 15-day commit streak
-
-  When you code
-  ────────────────────────────────────────────────────────
-  Mon  ███████████████████████████████    117
-  Tue  ██████████████████████████         98
-  Wed  ████████████████████████           90
-  Thu  ███████████████████████████████    119
-  Fri  ██████████████████████████████████ 130
-  Sat  █████████████                      51
-  Sun  ████████████████                   60
-
-  hour ▇▆       ▆▆▇▅▇▇█▇▇█  ▆▇▇
-       0     6     12    18   23
-  Peak: Fridays around 6pm
-
-  Streaks & big days
-  ────────────────────────────────────────────────────────
-  🔥 Longest streak   15 days  Jul 3, 2026 → Jul 17, 2026
-  🚀 Busiest day      7 commits  on Mar 3, 2026
-
-  Top languages
-  ────────────────────────────────────────────────────────
-  TypeScript     ██████████████                  47%
-  CSS            ████                            15%
-  JSON           ████                            13%
-
-  Your year in squares
-  ────────────────────────────────────────────────────────
-      Jan  Feb Mar Apr May  Jun Jul Aug  Sep Oct  Nov Dec
-      ···░·▒·░▒·▓░·▒░░·····░░▒▒▒▒▒▒▒··░░░░··░░░░░▒▒▒░··▒▒░
-  Mon ··▒░·▓▓▒▒░▓██░▒·░··░··▒▓▒░░█░█▒▓▒▒▒·░·░··░▓▓▓█░█··▓▓
-      ····░·▒▒░██▒▒▒▒▒····▒░▒░░█▓█░░▓▒░░▒·▒░·▒···▒▒·█░░▓·░
-  Wed ·░▒▒▓·▒·▓·░░▒▒·▒·▒░░▒▒░▒·▒·▒▒·▒▓▒·▒░▒▒░░▒▒▒▓··▓▓·░·▒
-      ···▒░▓▒█▒▓▒░▓░░··▒░░▒▒▒▒▒▒·▒██▓▓░▒░·▒·▒▒···▒▓█▓░▓▒▒▒
-  Fri ·▒·░▓▓▓█▓▒·█▒▒▒▒▒··░▒·▓▒▓▒█▓▓▓▓░··░░░▒░░·░▒▒▒▓▓▒▒▒░
-      ··░▒▒·▒·▒▒▒··░░░░···░░·▒·░▒▒··▒·▒·····░··▒▒░·▒░·▒▒░
-```
-
-<sub>Trimmed. The real thing also shows top contributors, most-edited files and your favourite commit words, all in color.</sub>
+<p align="center"><sub>Demo output on a sample project. Run it on yours to get your own.</sub></p>
 
 ## ✨ What you get
 
